@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Vector2i;
@@ -38,6 +39,7 @@ public abstract class BarOverlayImpl implements BarOverlay {
     // 动画状态：条宽平滑过渡 + 淡入淡出（速度由 transition_speed 配置控制）
     protected double displayedWidth = -1;
     protected float displayedAlpha = 1.0f;
+    private long lastFrameNanos;
 
     protected final BarInfo barInfo;
 
@@ -247,42 +249,50 @@ public abstract class BarOverlayImpl implements BarOverlay {
         return (alpha << 24) | (argb & 0xFFFFFF);
     }
 
-    /** 每帧更新条宽平滑过渡与透明度淡入淡出 */
+    /** 每帧更新条宽平滑过渡与透明度淡入淡出。
+     *  隐藏时目标宽度直接取 0，不再查询 ratio——否则没有数据源（如未骑乘时的坐骑条）会抛异常。 */
     private void updateAnimation(Player player, boolean shouldShow) {
+        double speed = ClassicBarsConfig.getTransitionSpeed();
+        int target = shouldShow ? getBarWidth(player) : 0;
         // transition_speed <= 0 表示禁用动画：直接跳到目标状态（立即显示/隐藏，不产生卡住问题）
-        if (animationFactor() <= 0) {
-            displayedWidth = getBarWidth(player);
+        if (speed <= 0) {
+            displayedWidth = target;
             displayedAlpha = shouldShow ? 1.0f : 0.0f;
+            lastFrameNanos = System.nanoTime();
             return;
         }
-        double target = getBarWidth(player);
+        double dt = frameDeltaSeconds();
+        // 条宽按用户设定的速度平滑；淡入淡出另设每秒最低速率，
+        // 避免 transition_speed 极小时透明度几乎不衰减、条件不满足的条长时间挂在屏幕上
+        double widthFactor = 1 - Math.exp(-speed * dt);
+        double alphaFactor = 1 - Math.exp(-Math.max(speed, MIN_ALPHA_RATE) * dt);
         if (displayedWidth < 0) {
             displayedWidth = target;
         } else {
-            displayedWidth += (target - displayedWidth) * animationFactor();
+            displayedWidth += (target - displayedWidth) * widthFactor;
             if (Math.abs(target - displayedWidth) < 0.1) {
                 displayedWidth = target;
             }
         }
         float targetAlpha = shouldShow ? 1.0f : 0.0f;
-        displayedAlpha += (targetAlpha - displayedAlpha) * (float) animationFactor();
+        displayedAlpha += (targetAlpha - displayedAlpha) * (float) alphaFactor;
         if (displayedAlpha < 0.01f) displayedAlpha = 0.0f;
         if (displayedAlpha > 0.99f) displayedAlpha = 1.0f;
     }
 
-    /** 动画速度系数：基于 transition_speed 配置（值越大动画越快）。
-     *  关键：当 transition_speed 为 0 时禁用动画（立即显示/隐藏）；
-     *  当为极小正数时也需保证淡出不至于过慢——否则 alpha 每帧几乎不衰减，
-     *  条件不满足的条会"始终显示"（看起来像 bug）。
-     *  这里强制动画系数 ≥ MIN_FACTOR，保证淡出最多约 0.5 秒内完成（否则透明度永远降不到 0）。 */
-    private static final double MIN_ANIMATION_FACTOR = 1 - Math.exp(-0.5); // ≈ 0.393，约 0.5 秒内完成淡出
+    /** 淡入淡出的每秒最低速率，8.0 约等于半秒淡完 */
+    private static final double MIN_ALPHA_RATE = 8.0;
 
-    private static double animationFactor() {
-        double speed = ClassicBarsConfig.getTransitionSpeed();
-        if (speed <= 0) {
-            return 0; // 禁用动画
+    /** 帧间隔（秒）：动画按真实时间推进，与帧率无关 */
+    private double frameDeltaSeconds() {
+        long now = System.nanoTime();
+        if (lastFrameNanos == 0) {
+            lastFrameNanos = now;
+            return 1.0 / 60.0;
         }
-        return Math.max(1 - Math.exp(-speed * 0.1), MIN_ANIMATION_FACTOR);
+        double dt = (now - lastFrameNanos) / 1.0e9;
+        lastFrameNanos = now;
+        return Mth.clamp(dt, 0.0, 0.1);
     }
 
     public Identifier getIconRL() {
