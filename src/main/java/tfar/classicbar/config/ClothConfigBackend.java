@@ -17,6 +17,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import tfar.classicbar.ClassicBar;
 import tfar.classicbar.EventHandler;
@@ -187,7 +188,11 @@ public class ClothConfigBackend implements ConfigBackend {
             category.addEntry(entryBuilder.startStrField(
                             Component.translatable("classicbar.config.icon"), icon)
                     .setDefaultValue(icon)
-                    .setSaveConsumer(value -> settings.addProperty("icon", value))
+                    // 只写合法资源路径：非法值会让整条 JSON 解析失败，那条的全部设置都会读不回来
+                    .setSaveConsumer(value -> {
+                        if (ResourceLocation.tryParse(value) != null) settings.addProperty("icon", value);
+                        else ClassicBar.logger.warn("忽略非法的图标路径 {}", value);
+                    })
                     .build());
 
             // 颜色：允许 Alpha 的颜色选择器。默认值=默认渐变主色（cloth-config 右键可重置回默认渐变）。

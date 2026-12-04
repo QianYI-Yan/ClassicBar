@@ -24,14 +24,19 @@ public class MountHealth extends BarOverlayImpl {
     super(INFO,barSettings);
   }
 
+  // 未骑乘或骑的是船/矿车时没有 LivingEntity 载具，必须返回安全值而不是强转
+  private static LivingEntity getMount(Player player) {
+    return player.getVehicle() instanceof LivingEntity living ? living : null;
+  }
+
   protected static float getNumerator(Player player) {
-    LivingEntity mount = (LivingEntity) player.getVehicle();
-      return mount.getHealth();
+    LivingEntity mount = getMount(player);
+    return mount == null ? 0 : mount.getHealth();
   }
 
   protected static float getDenominator(Player player) {
-    LivingEntity mount = (LivingEntity) player.getVehicle();
-      return mount.getMaxHealth();
+    LivingEntity mount = getMount(player);
+    return mount == null ? 1 : mount.getMaxHealth();
   }
 
   public static final Codec<MountHealth> CODEC = RecordCodecBuilder.create(
