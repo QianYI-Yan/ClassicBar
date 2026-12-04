@@ -1,3 +1,8 @@
+[![](https://img.shields.io/badge/powered_by-DeepSeek--V4.1--Flash-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://www.deepseek.com/) [![](https://img.shields.io/badge/powered_by-DeepSeekHarness-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
+
+> 徽章仅表示本仓库（QianYI-Yan/ClassicBar）的 Fabric 移植与后续修复由 AI 辅助完成；原始模组 [ClassicBar](https://github.com/Tfarcenim/ClassicBar) 由 Tfarcenim 编写，本仓库未对其原始代码作 AI 生成标注。
+> Badges refer only to this fork's Fabric port and fixes; the original mod ClassicBar by Tfarcenim is human-written and is not labeled as AI-generated.
+
 # 模组介绍 / Mod Description
 - [既不人性化也不人类话的介绍](#123)
 - 给modrinth的介绍↓
@@ -109,3 +114,4 @@ Change colors of the bars
 Planned config options:   disable each bar individually
 
 Clientside only.
+
