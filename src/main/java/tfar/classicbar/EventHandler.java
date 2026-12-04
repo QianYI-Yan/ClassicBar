@@ -95,15 +95,9 @@ public class EventHandler {
         try {
           tryRead(gson, entry.getKey(), file);
         } catch (Exception e) {
-          ClassicBar.logger.error("加载条文件失败 {}", entry.getKey(), e);
-          e.printStackTrace();
-          // 写入一个新文件
-          try {
-            tryWrite(gson, entry.getKey(), file);
-            tryRead(gson, entry.getKey(), file);
-          } catch (Exception ex) {
-            throw new RuntimeException(ex);
-          }
+          // 保留用户文件：静默用默认值覆盖会丢掉这条的全部设置，改由用户自己修
+          ClassicBar.logger.error("条配置解析失败，本次使用默认值并保留原文件 {}（{}）",
+                  entry.getKey(), file, e);
         }
       }
     }

@@ -3,7 +3,6 @@ package tfar.classicbar.mixin;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,27 +15,14 @@ import tfar.classicbar.EventHandler;
  * 这里注入 Hud：
  *  - 禁用原版血条/护甲/饥饿/氧气/坐骑血条的提取（由 ClassicBar 的自定义条替代）；
  *  - 在 extractRenderState 末尾追加 ClassicBar 的条渲染。
+ * extractArmor / extractFood / extractAirBubbles 只在 extractPlayerHealth 内部被调用，
+ * 父方法已整体取消，单独注入它们不会执行，故不保留。
  */
 @Mixin(Hud.class)
 public class GuiMixin {
 
     @Inject(method = "extractPlayerHealth", at = @At("HEAD"), cancellable = true)
     private void classicbar$disablePlayerHealth(GuiGraphicsExtractor extractor, CallbackInfo ci) {
-        ci.cancel();
-    }
-
-    @Inject(method = "extractArmor", at = @At("HEAD"), cancellable = true)
-    private static void classicbar$disableArmor(GuiGraphicsExtractor extractor, Player player, int i1, int i2, int i3, int i4, CallbackInfo ci) {
-        ci.cancel();
-    }
-
-    @Inject(method = "extractAirBubbles", at = @At("HEAD"), cancellable = true)
-    private void classicbar$disableAir(GuiGraphicsExtractor extractor, Player player, int i1, int i2, int i3, CallbackInfo ci) {
-        ci.cancel();
-    }
-
-    @Inject(method = "extractFood", at = @At("HEAD"), cancellable = true)
-    private void classicbar$disableFood(GuiGraphicsExtractor extractor, Player player, int i1, int i2, CallbackInfo ci) {
         ci.cancel();
     }
 

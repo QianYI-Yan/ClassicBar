@@ -55,7 +55,9 @@ public class Health extends BarOverlayImpl {
       /* lastPlayerHealth = playerHealth;*/
     }
     playerHealth = health;
-    double displayHealth = health + (lastPlayerHealth - health) * ((double) player.hurtTime / player.hurtDuration);
+    // hurtDuration 只在 LivingEntity.hurt() 里赋值，首次受伤前是 0，直接相除会得到 NaN
+    double hurtRatio = player.hurtDuration > 0 ? (double) player.hurtTime / player.hurtDuration : 0.0;
+    double displayHealth = health + (lastPlayerHealth - health) * hurtRatio;
 
     int xStart = graphics.guiWidth() / 2 + getHOffset();
     int yStart = graphics.guiHeight() - vOffset;
